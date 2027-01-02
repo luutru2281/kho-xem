@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Kho xem</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; img-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kho xem">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d1a12;color:#f6efdc;color-scheme:dark;font:17px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding-bottom:40px}
+video,#h{display:none;width:100%;background:#000}video{position:sticky;top:0}h2{font-size:20px;margin:22px 0 10px}
+section{padding:16px}h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+#tt{color:#f2c84b;margin:0 0 14px;min-height:26px}
+button{display:block;width:100%;min-height:56px;padding:10px 14px;margin:0 0 10px;border:0;border-radius:8px;background:#35301f;color:inherit;font:inherit;text-align:left}
+button small{display:block;color:#c9bf9f;font-size:14px}button.mo{background:#5c4d1a}
+#muc{display:flex;gap:10px;margin:0 0 14px}#muc button{text-align:center;font-weight:600;margin:0}#muc button,.tap button{padding:10px 4px}#muc button[aria-pressed=true],.tap button[aria-pressed=true]{background:#f2c84b;color:#1d1a12}
+.tap{display:flex;gap:6px;margin:0 0 14px}.tap button{text-align:center;margin:0}
+details{background:#2a2618;border-radius:8px;margin:0 0 10px}summary{padding:12px 14px;min-height:56px;cursor:pointer;font-weight:600;line-height:1.35}summary small{display:block;font-weight:400;font-size:14px;color:#c9bf9f;margin-top:3px}summary small.co{color:#f2c84b}
+.than{padding:0 14px 14px;overflow-wrap:anywhere}.than p{margin:0 0 12px}.than h3{font-size:17px;margin:16px 0 8px}.dong{border-top:1px solid #443d28;padding:10px 0}.dong b{color:#f2c84b}.dong small{display:block;color:#c9bf9f;font-size:15px;margin-top:3px}.ghi{color:#c9bf9f}
+</style></head><body><main><video id="v" controls playsinline></video><img id="h" alt="">
+<section><h1>Kho xem</h1><p id="tt" role="status">Đang mở…</p><div id="muc" role="group" aria-label="Chọn mục"></div><div id="ds"></div></section></main>
+<script>(async()=>{
+const $=i=>document.getElementById(i),v=$('v'),h=$('h'),tt=$('tt');let k=location.hash.slice(1),url,dang=0;
+try{if(k)localStorage.setItem('k',k);else k=localStorage.getItem('k')||''}catch(e){}
+if(!k){tt.textContent='Link này thiếu chìa khoá. Mở lại link đầy đủ nhé.';return}
+const b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let K;const giai=async a=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},K,a.slice(12)));
+try{K=await crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
+const r=await fetch('ds.bin?'+Date.now());const L=JSON.parse(new TextDecoder().decode(await giai(await r.arrayBuffer())));
+tt.textContent=L.length?'Bấm vào một món để xem.':'Chưa có gì.';
+const T=[];let truoc='';try{truoc=localStorage.getItem('muc')||''}catch(e){}
+for(const [t,la] of [['Video',0],['Ảnh',1]]){const M=L.filter(x=>+x.loai.startsWith('image')===la),o=document.createElement('div'),nut=document.createElement('button');o.hidden=true;nut.textContent=t+' ('+M.length+')';nut.dataset.t=t;
+nut.onclick=()=>{T.forEach(([c,d])=>{d.hidden=d!==o;c.setAttribute('aria-pressed',d===o)});try{localStorage.setItem('muc',t)}catch(e){}};T.push([nut,o]);$('muc').append(nut);$('ds').append(o);
+if(!M.length)o.textContent='Chưa có gì trong mục này.';
+for(const x of M){const n=document.createElement('button'),s=document.createElement('small');n.className='mon';n.textContent=t+' số '+x.so+'. '+x.ten.replace(/^(Số )?\d+\s*[-:.]\s*/,'');s.textContent='Tải lên '+x.ngay+' · '+(x.co/1e6).toFixed(1).replace('.',',')+' MB';n.append(s);n.onclick=()=>mo(x,n);o.append(n)}}
+await pd(L,T);(T.find(([c])=>truoc&&c.dataset.t===truoc)||T[0])[0].click()
+}catch(e){tt.textContent='Không mở được: chìa khoá sai hoặc mạng lỗi.'}
+function the(t,s,c){const e=document.createElement(t);if(s)e.textContent=s;if(c)e.className=c;return e}
+async function pd(L,T){let P;try{const r=await fetch('pd.bin?'+Date.now());if(!r.ok)return;P=JSON.parse(new TextDecoder().decode(await giai(await r.arrayBuffer())))}catch(e){return}
+const o=the('div'),nut=the('button','Phân đoạn'),hang=the('div','','tap'),W=[];o.hidden=true;nut.dataset.t='Phân đoạn';hang.setAttribute('role','group');hang.setAttribute('aria-label','Chọn tập');
+nut.onclick=()=>{T.forEach(([c,d])=>{d.hidden=d!==o;c.setAttribute('aria-pressed',d===o)});try{localStorage.setItem('muc','Phân đoạn')}catch(e){}};T.push([nut,o]);$('muc').append(nut);$('ds').append(o);o.append(hang);
+const ph=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+for(const t of P){const k=the('div'),b=the('button','Tập '+t.so);k.hidden=true;b.onclick=()=>{W.forEach(([c,d])=>{d.hidden=d!==k;c.setAttribute('aria-pressed',d===k)});try{localStorage.setItem('tap',t.so)}catch(e){}};W.push([b,k]);hang.append(b);o.append(k);
+k.append(the('h2','Tập '+t.so+'. '+t.ten),the('p',t.hoi),the('p',t.loi,'ghi'));
+for(const d of t.doan){const e=the('details'),s=the('summary',(/\d/.test(d.so)?'Phân đoạn '+d.so:'Phần '+d.so)+(d.ten?'. '+d.ten:'')),q=the('div','','than');if(!d.ten)s.append(the('small',d.mo));s.append(the('small',d.tt+(d.dai?' · '+d.dai:''),d.tt==='Chưa làm'?'':'co'));e.append(s,q);
+if(d.ten&&d.mo)q.append(the('p',d.mo));if(d.ghi)q.append(the('p',d.ghi,'ghi'));
+for(const f of d.phim){const x=L.find(i=>i.so===f.so);if(!x)continue;q.append(the('h3','Phim đang có: '+f.ten));for(const [g,m] of f.xem.length?f.xem:[[0,'Xem từ đầu']]){const c=the('button',ph(g)+'  '+m,'mon');c.onclick=()=>mo(x,c,g);q.append(c)}}
+if(d.dong.length){q.append(the('h3',d.dong[0][0].startsWith('Cú')?'Từng cú máy':'Lời thoại và hình'));for(const [a,l,h2,tam] of d.dong){const r=the('div','','dong');if(a)r.append(the('b',a+(l?': ':'')));r.append(l);if(h2)r.append(the('small','Hình: '+h2));if(tam)r.append(the('small',a.startsWith('Cú')?tam:'Tâm trạng: '+tam));q.append(r)}}
+if(!q.childNodes.length)q.append(the('p','Chưa có lời thoại cho phân đoạn này.','ghi'));k.append(e)}}
+let tr='';try{tr=localStorage.getItem('tap')||''}catch(e){}(W[+tr-1]||W[0])[0].click()}
+let coSan=0;function mo(x,n,g=0){if(coSan===x.ma&&v.src){++dang;document.querySelectorAll('.mon').forEach(e=>e.classList.remove('mo'));n.classList.add('mo');h.style.display='none';v.style.display='block';v.currentTime=g;v.play().catch(()=>{});tt.textContent='Số '+x.so+': đang xem từ giây '+Math.floor(g)+'.';return}const lan=++dang;document.querySelectorAll('.mon').forEach(e=>e.classList.remove('mo'));n.classList.add('mo');v.pause();
+const q=new XMLHttpRequest();q.open('GET',x.ma+'.bin');q.responseType='arraybuffer';
+q.onprogress=e=>{if(lan===dang)tt.textContent='Đang nạp: '+Math.min(100,Math.round(e.loaded/x.co*100))+'%'};
+q.onerror=()=>{if(lan===dang)tt.textContent='Mạng lỗi, bấm lại lần nữa nhé.'};
+q.onload=async()=>{if(lan!==dang)return;try{if(q.status!==200)throw 0;const d=await giai(q.response);if(lan!==dang)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([d],{type:x.loai}));const la=x.loai.startsWith('image');v.style.display=la?'none':'block';h.style.display=la?'block':'none';if(la){v.removeAttribute('src');v.load();h.src=url;h.alt=x.ten}else{h.removeAttribute('src');v.src=url+(g?'#t='+g:'');v.load()}coSan=la?0:x.ma;n.closest('details')?n.scrollIntoView({block:'center'}):scrollTo(0,0);tt.textContent='Số '+x.so+': '+(la?'chụm hai ngón để phóng lớn.':'nạp xong, bấm nút phát để xem.')}catch(e){tt.textContent='Không mở được bản này.'}};q.send()}
+})()</script></body></html>
